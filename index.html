@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f5f9">
+<title>降价雷达 · 京东价格监控</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e1251b'/%3E%3Cpath d='M46 34 34 46a4 4 0 0 1-5.7 0L14 31.7V14h17.7L46 28.3a4 4 0 0 1 0 5.7Z' fill='none' stroke='%23fff' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='24' r='3.4' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f4f5f9; --card:#ffffff; --ink:#141a24; --ink2:#566074; --ink3:#8b94a5;
+    --line:rgba(20,26,36,.08); --brand:#e1251b; --brand2:#ff6a3d;
+    --up:#d22d24; --up-bg:#fdecea; --down:#0b7a5c; --down-bg:#e6f7f0; --flat:#5f697a; --flat-bg:#eef1f6;
+    --radius:18px; --shadow:0 8px 28px rgba(20,26,36,.06), 0 1px 2px rgba(20,26,36,.04);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:var(--bg); line-height:1.5; font-size:14px;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(520px 260px at 88% -40px, rgba(225,37,27,.09), transparent 70%),
+      radial-gradient(420px 240px at -10% 4%, rgba(64,102,255,.07), transparent 70%);
+    background-repeat:no-repeat;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 14px;padding-bottom:env(safe-area-inset-bottom)}
+  @media (min-width:700px){ .wrap{padding:0 20px} }
+
+  /* header */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 2px 14px}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .logo{width:40px;height:40px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;
+    background:linear-gradient(140deg,#ff6a3d,#e1251b);box-shadow:0 6px 16px rgba(225,37,27,.28)}
+  .logo svg{width:22px;height:22px}
+  .brand h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.2px;line-height:1.2}
+  .brand .sub{margin:2px 0 0;font-size:11.5px;color:var(--ink3);letter-spacing:.3px}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;white-space:nowrap}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill.live{background:var(--down-bg);color:var(--down)}
+  .pill.live .dot{animation:pulse 2s infinite}
+  .pill.static{background:#e9edf4;color:var(--flat)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}
+  .stat{background:var(--card);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow);border:1px solid rgba(20,26,36,.04);min-width:0}
+  .stat .k{font-size:11px;color:var(--ink3);margin-bottom:3px;letter-spacing:.2px}
+  .stat .v{font-size:14px;font-weight:750;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px;font-weight:600;color:var(--ink2);margin-left:1px}
+  .stat .s{font-size:10.5px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* cards */
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid rgba(20,26,36,.045);box-shadow:var(--shadow)}
+
+  /* add form */
+  .add{padding:14px 15px 15px;margin-bottom:18px}
+  .add-head{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:750;margin-bottom:10px}
+  .add-head .plus{width:20px;height:20px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(140deg,#ff6a3d,#e1251b)}
+  .add-head .plus svg{width:12px;height:12px}
+  textarea,input,button{font-family:inherit}
+  .ti{width:100%;border:1px solid var(--line);background:#f8f9fc;border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink);
+      resize:none;min-height:62px;line-height:1.45;outline:none;transition:border-color .15s, box-shadow .15s, background .15s}
+  .ti::placeholder{color:#a4acba}
+  .ti:focus{border-color:rgba(225,37,27,.55);background:#fff;box-shadow:0 0 0 3px rgba(225,37,27,.1)}
+  .field-row{display:flex;gap:10px;margin-top:10px}
+  .field{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+  .field>span{font-size:11px;color:var(--ink3);padding-left:2px}
+  .inp{display:flex;align-items:center;gap:2px;height:40px;padding:0 10px;border:1px solid var(--line);background:#f8f9fc;border-radius:11px;transition:border-color .15s, box-shadow .15s}
+  .inp:focus-within{border-color:rgba(225,37,27,.55);background:#fff;box-shadow:0 0 0 3px rgba(225,37,27,.1)}
+  .inp i{font-style:normal;color:var(--ink3);font-size:12.5px}
+  .inp input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .inp input::-webkit-outer-spin-button,.inp input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .inp input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .add-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+
+  /* switch */
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--ink2);user-select:none}
+  .switch input{position:absolute;opacity:0;pointer-events:none}
+  .switch .track{width:36px;height:21px;border-radius:999px;background:#d6dbe5;position:relative;transition:background .18s;flex:none}
+  .switch .track::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+  .switch input:checked+.track{background:var(--brand)}
+  .switch input:checked+.track::after{transform:translateX(15px)}
+
+  .btn{appearance:none;border:0;cursor:pointer;height:40px;padding:0 18px;border-radius:12px;font-size:13.5px;font-weight:700;letter-spacing:.2px;
+       display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s, filter .15s, opacity .15s;white-space:nowrap}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.primary{color:#fff;background:linear-gradient(135deg,#ff6a3d,#e1251b);box-shadow:0 6px 16px rgba(225,37,27,.26)}
+  .btn.primary:hover{filter:brightness(1.04)}
+  .btn.ghost{background:#eef1f6;color:var(--ink2)}
+  .btn.danger{background:#e0342b;color:#fff}
+  .btn .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hint{margin-top:9px;font-size:11.5px;color:var(--ink3);line-height:1.55}
+  .hint.err{color:#c0261d}
+
+  /* list head */
+  .list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px;margin:18px 0 10px}
+  .list-head h2{margin:0;font-size:14px;font-weight:750;display:flex;align-items:center;gap:6px}
+  .list-head .cnt{font-size:11px;font-weight:600;color:var(--ink2);background:#e9edf4;border-radius:999px;padding:2px 7px}
+  .run{appearance:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink2);
+       height:34px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(20,26,36,.04);transition:border-color .15s,color .15s}
+  .run svg{width:13px;height:13px}
+  .run:hover{border-color:rgba(225,37,27,.35);color:var(--brand)}
+  .run:disabled{opacity:.65;cursor:default;color:var(--brand);border-color:rgba(225,37,27,.3)}
+  .run.running svg{animation:spin 1s linear infinite}
+  .run-note{font-size:11.5px;color:var(--ink3);margin:-4px 2px 10px;min-height:0}
+
+  /* item card */
+  .item{padding:15px 15px 13px;margin-bottom:13px}
+  .item.off{opacity:.62}
+  .item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .item-title{display:flex;align-items:flex-start;gap:8px;min-width:0}
+  .dot-state{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:var(--brand)}
+  .dot-state.ok{background:var(--down);box-shadow:0 0 0 3px rgba(15,157,118,.14)}
+  .dot-state.off{background:#c2c8d4}
+  .item-title h3{margin:0;font-size:14.5px;font-weight:650;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .acts{display:flex;gap:2px;flex:none}
+  .acts button{appearance:none;border:0;background:transparent;color:var(--ink3);font-size:12px;padding:4px 6px;border-radius:8px;cursor:pointer}
+  .acts button:hover{background:#f1f3f8;color:var(--ink)}
+  .acts button.del:hover{background:#fdecea;color:#c0261d}
+
+  .price-row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+  .price{display:flex;align-items:baseline;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .price .cur{font-size:16px;font-weight:750;margin-right:2px}
+  .price b{font-size:33px;font-weight:800;letter-spacing:-1.2px}
+  .price .dec{font-size:15.5px;font-weight:700;color:var(--ink2);letter-spacing:-.2px}
+  .price.none b{font-size:22px;letter-spacing:0;color:var(--ink3)}
+  .delta{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-bottom:5px}
+  .delta.down{color:var(--down);background:var(--down-bg)}
+  .delta.up{color:var(--up);background:var(--up-bg)}
+  .delta.flat{color:var(--flat);background:var(--flat-bg)}
+  .pmeta{margin-left:auto;text-align:right;font-size:11px;color:var(--ink3);line-height:1.5;margin-bottom:3px;font-variant-numeric:tabular-nums}
+  .pmeta b{display:block;font-weight:600;color:var(--ink2)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:4px 8px;border-radius:8px;background:#f2f4f8;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chip.good{background:var(--down-bg);color:var(--down)}
+  .chip.warn{background:#fff3e6;color:#b45309}
+  .chip.ghost{background:transparent;border:1px solid var(--line);color:var(--ink2);font-weight:500}
+
+  .chart{margin-top:12px;background:linear-gradient(180deg,#fbfbfd,#f6f8fb);border:1px solid rgba(20,26,36,.05);border-radius:14px;padding:9px 10px 7px}
+  .spark{display:block;width:100%;height:78px}
+  .axis{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--ink3);margin-top:4px;font-variant-numeric:tabular-nums}
+  .axis .mid{color:var(--ink3)}
+
+  .hist{margin-top:11px;border-top:1px dashed var(--line);padding-top:8px}
+  .hist summary{list-style:none;cursor:pointer;font-size:12px;color:var(--ink2);display:flex;align-items:center;justify-content:space-between;padding:2px 0;user-select:none}
+  .hist summary::-webkit-details-marker{display:none}
+  .hist summary::after{content:"展开 ▾";font-size:11px;color:var(--ink3)}
+  .hist[open] summary::after{content:"收起 ▴"}
+  .hist summary span{font-weight:600}
+  .hist-list{list-style:none;margin:6px 0 0;padding:0}
+  .hist-list li{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0;border-bottom:1px dotted rgba(20,26,36,.07);font-variant-numeric:tabular-nums}
+  .hist-list li:last-child{border-bottom:0}
+  .hist-list .d{color:var(--ink3);flex:1;min-width:0}
+  .hist-list .p{font-weight:650;color:var(--ink)}
+  .hist-list .c{width:58px;text-align:right;font-size:11.5px;font-weight:600}
+  .hist-list .c.down{color:var(--down)} .hist-list .c.up{color:var(--up)} .hist-list .c.flat{color:var(--ink3)}
+  .more{font-size:11px;color:var(--ink3);padding-top:5px}
+
+  .item-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px}
+  .item-foot a{color:var(--brand);text-decoration:none;font-weight:650}
+  .item-foot a:hover{text-decoration:underline}
+  .item-foot .sku{font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+
+  /* empty / error / loading */
+  .empty{padding:34px 18px;text-align:center;border:1.5px dashed rgba(20,26,36,.14);border-radius:var(--radius);background:rgba(255,255,255,.6);color:var(--ink2)}
+  .empty .ic{width:46px;height:46px;border-radius:14px;background:#eef1f6;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;color:var(--ink3)}
+  .empty .ic svg{width:22px;height:22px}
+  .empty h3{margin:0 0 5px;font-size:14px;font-weight:700;color:var(--ink)}
+  .empty p{margin:0;font-size:12.5px;line-height:1.6}
+  .loading{padding:40px 0;text-align:center;color:var(--ink3);font-size:13px}
+  .loading .spin{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #d8dee8;border-top-color:var(--brand);animation:spin .8s linear infinite;vertical-align:-4px;margin-right:8px}
+
+  /* footer */
+  .foot{margin-top:22px;padding:6px 6px 30px;text-align:center;font-size:11.5px;color:var(--ink3);line-height:1.8}
+  .foot b{color:var(--ink2);font-weight:600}
+
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(18,22,30,.46);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:60}
+  .modal{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(10,14,22,.28);max-height:88vh;overflow:auto}
+  .modal h3{margin:0;font-size:16px;font-weight:750}
+  .modal .m-sub{margin:5px 0 0;font-size:12.5px;color:var(--ink2);line-height:1.55}
+  .modal .m-body{margin-top:14px}
+  .modal .m-body .field-row{margin-top:10px}
+  .modal .m-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
+  .m-switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px dashed var(--line);margin-top:12px;font-size:13px;color:var(--ink)}
+  .hidden{display:none !important}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:#1b2330;color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;
+         box-shadow:0 10px 28px rgba(10,14,22,.3);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;max-width:88vw;text-align:center;line-height:1.45}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:#b3261e}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12.9 21a1.9 1.9 0 0 1-2.7 0L3 13.9V4h9.9l7.7 7.7a1.2 1.2 0 0 1 0 1.7Z"/><circle cx="7.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <div>
+        <h1>降价雷达</h1>
+        <p class="sub">京东商品价格监控 · 每天 2 次</p>
+      </div>
+    </div>
+    <span id="modePill" class="pill static"><span class="dot"></span>加载中</span>
+  </header>
+
+  <section class="stats" id="stats" aria-label="概览">
+    <div class="stat"><div class="k">关注商品</div><div class="v">–</div><div class="s">–</div></div>
+    <div class="stat"><div class="k">上次检查</div><div class="v">–</div><div class="s">–</div></div>
+    <div class="stat"><div class="k">自动巡检</div><div class="v">–</div><div class="s">–</div></div>
+  </section>
+
+  <section class="card add" aria-label="添加商品">
+    <div class="add-head"><span class="plus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>添加关注商品</div>
+    <form id="addForm" autocomplete="off">
+      <textarea id="inputLink" class="ti" rows="2" placeholder="粘贴京东链接 / 分享文案 / skuId（支持 3.cn 短链）"></textarea>
+      <div class="field-row">
+        <label class="field"><span>目标价（可选，到了提醒）</span>
+          <div class="inp"><i>¥</i><input id="targetPrice" type="number" inputmode="decimal" min="0" step="0.01" placeholder="不填则不设"></div>
+        </label>
+        <label class="field"><span>跌幅提醒阈值</span>
+          <div class="inp"><input id="dropPercent" type="number" inputmode="numeric" min="0" max="100" step="1" value="3"><i>%</i></div>
+        </label>
+      </div>
+      <div class="add-foot">
+        <label class="switch"><input id="lowest30d" type="checkbox" checked><span class="track"></span><span>跌破近 30 天最低时提醒</span></label>
+        <button id="addBtn" class="btn primary" type="submit">添加关注</button>
+      </div>
+      <div class="hint" id="addHint">添加后不会立刻抓价；点下面「立即检查」或等下一次自动巡检（09:00 / 21:00）。</div>
+    </form>
+  </section>
+
+  <div class="list-head">
+    <h2>关注商品 <span class="cnt" id="count">0</span></h2>
+    <button class="run" id="runBtn" type="button" title="立刻用本机 Edge 抓一次价格">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      <span>立即检查</span>
+    </button>
+  </div>
+  <div class="run-note" id="runNote"></div>
+
+  <main id="list"><div class="loading"><span class="spin"></span>正在读取数据…</div></main>
+
+  <footer class="foot">
+    价格来自京东移动端商品页<b>页面展示价</b>，不含券后价 / Plus 价 / 跨店满减，最终以京东 App 结算页为准。<br>
+    每次巡检每件商品间隔 1.5–3 秒，一天 2 次；本页不直接访问京东。
+  </footer>
+</div>
+
+<div class="mask hidden" id="mask" role="dialog" aria-modal="true">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<noscript><div style="padding:24px;text-align:center">需要开启 JavaScript 才能查看价格数据。</div></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  var S = { mode: null, data: null, running: false, cooldownUntil: 0 };
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var pad2 = function (n) { return String(n).padStart(2, '0'); };
+  var fmtTime = function (iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '—';
+    return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  };
+  var fmtDay = function (iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  };
+  var fmtMoney = function (n) {
+    var v = Number(n);
+    if (!isFinite(v)) return '—';
+    return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  var moneyParts = function (n) {
+    var s = fmtMoney(n);
+    var i = s.lastIndexOf('.');
+    return { int: i >= 0 ? s.slice(0, i) : s, dec: i >= 0 ? s.slice(i) : '' };
+  };
+
+  function toast(msg, kind) {
+    var el = $('#toast');
+    el.textContent = msg || '';
+    el.className = 'toast show' + (kind === 'err' ? ' err' : '');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.className = 'toast' + (kind === 'err' ? ' err' : ''); }, 3000);
+  }
+
+  /* ---------------- 数据加载 ---------------- */
+  async function load(silent) {
+    var liveErr = null;
+    try {
+      var r = await fetch('./api/site', { cache: 'no-store' });
+      if (r.ok) {
+        var ct = r.headers.get('content-type') || '';
+        if (ct.indexOf('json') >= 0) {
+          var j = await r.json();
+          if (j && Array.isArray(j.watchlist)) {
+            S.mode = 'live';
+            S.data = j;
+            S.running = !!j.running;
+            render();
+            return;
+          }
+        }
+      }
+    } catch (e) { liveErr = e; }
+
+    // 只读快照（把 site/ 目录托管到静态空间时用）
+    try {
+      var r2 = await fetch('./data.json', { cache: 'no-store' });
+      if (r2.ok) {
+        var j2 = await r2.json();
+        if (j2 && Array.isArray(j2.watchlist)) {
+          S.mode = 'static';
+          S.data = j2;
+          S.running = false;
+          render();
+          return;
+        }
+      }
+    } catch (e) {}
+
+    S.mode = null;
+    S.data = null;
+    render();
+  }
+
+  /* ---------------- 视图计算 ---------------- */
+  function viewItems() {
+    var wl = (S.data && S.data.watchlist) || [];
+    var stItems = (S.data && S.data.state && S.data.state.items) || {};
+    var now = Date.now();
+    return wl.map(function (it) {
+      var skuId = String(it.skuId || '');
+      var st = stItems[skuId] || {};
+      var hist = Array.isArray(st.history) ? st.history.filter(function (h) { return h && typeof h.finalPrice === 'number'; }) : [];
+      var last = hist.length ? hist[hist.length - 1] : null;
+      var prev = hist.length > 1 ? hist[hist.length - 2] : null;
+      var rules = it.rules || {};
+      var target = Number(rules.targetPrice) > 0 ? Number(rules.targetPrice) : null;
+      var dropPercent = rules.dropPercent === undefined ? 3 : Number(rules.dropPercent);
+      var lowest30d = rules.lowest30d !== false;
+      var recent = hist.filter(function (h) { return new Date(h.at).getTime() >= now - 30 * 86400000; });
+      var vals = recent.map(function (h) { return h.finalPrice; });
+      var low30 = vals.length ? Math.min.apply(null, vals) : null;
+      var high30 = vals.length ? Math.max.apply(null, vals) : null;
+      var before = recent.length > 1 ? recent.slice(0, -1).map(function (h) { return h.finalPrice; }) : [];
+      var minBefore = before.length ? Math.min.apply(null, before) : null;
+      var finalPrice = last ? last.finalPrice : null;
+      var isNewLow = lowest30d && finalPrice != null && minBefore != null && finalPrice < minBefore;
+      var delta = (prev && finalPrice != null) ? finalPrice - prev.finalPrice : null;
+      var deltaPct = (prev && prev.finalPrice) ? (delta / prev.finalPrice * 100) : null;
+      var placeholder = /^京东商品\s*\d+$/.test(String(it.name || ''));
+      var name = (!placeholder && it.name) ? it.name : (st.name || it.name || ('京东商品 ' + skuId));
+      var url = it.url || ('https://item.jd.com/' + skuId + '.html');
+      return {
+        skuId: skuId, name: name, url: url, enabled: it.enabled !== false,
+        target: target, dropPercent: dropPercent, lowest30d: lowest30d,
+        hist: hist, recent: recent, last: last, finalPrice: finalPrice, low30: low30, high30: high30,
+        isNewLow: isNewLow, delta: delta, deltaPct: deltaPct,
+        atTarget: target != null && finalPrice != null && finalPrice <= target,
+        // 历史里最后一次“低于目标价”的触发是否有记录不做判断，这里只展示当前是否已到目标价
+      };
+    });
+  }
+
+  /* ---------------- 渲染：头部 / 统计 ---------------- */
+  function renderHeader() {
+    var pill = $('#modePill');
+    if (S.mode === 'live') pill.innerHTML = '<span class="dot"></span>' + (S.running ? '检查中' : '实时同步');
+    else if (S.mode === 'static') pill.innerHTML = '<span class="dot"></span>只读快照';
+    else pill.innerHTML = '<span class="dot"></span>未连接';
+    pill.className = 'pill ' + (S.mode === 'live' ? 'live' : 'static');
+  }
+
+  function nextRunOf(times) {
+    if (!times || !times.length) return null;
+    var now = new Date(), best = null;
+    times.forEach(function (t) {
+      var p = String(t).split(':');
+      var h = Number(p[0]), m = Number(p[1]);
+      if (!isFinite(h) || !isFinite(m)) return;
+      [0, 1].forEach(function (add) {
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add, h, m, 0, 0);
+        if (d > now && (!best || d < best)) best = d;
+      });
+    });
+    return best;
+  }
+
+  function renderStats(items) {
+    var box = $('#stats');
+    var d = S.data || {};
+    var times = (d.schedule && d.schedule.times) || [];
+    var enabled = items.filter(function (i) { return i.enabled; }).length;
+    var totalSnaps = 0, latestAt = null;
+    items.forEach(function (i) {
+      totalSnaps += i.hist.length;
+      if (i.last) {
+        var t = new Date(i.last.at).getTime();
+        if (!latestAt || t > latestAt) latestAt = t;
+      }
+    });
+    // 运行时间也视为“检查过”
+    if (d.lastRunAt) {
+      var t2 = new Date(d.lastRunAt).getTime();
+      if (!latestAt || t2 > latestAt) latestAt = t2;
+    }
+    var lastText = latestAt ? fmtTime(latestAt) : '尚未检查';
+    var lastSub = latestAt ? ('共 ' + totalSnaps + ' 次快照') : '添加后点「立即检查」';
+
+    var next = nextRunOf(times);
+    var nextText = '';
+    if (next) {
+      var now = new Date();
+      var sameDay = next.getDate() === now.getDate() && next.getMonth() === now.getMonth();
+      nextText = '下次：' + (sameDay ? '今天 ' : '明天 ') + pad2(next.getHours()) + ':' + pad2(next.getMinutes());
+    }
+
+    box.innerHTML =
+      '<div class="stat"><div class="k">关注商品</div><div class="v">' + items.length + ' <small>件</small></div><div class="s">' + enabled + ' 件启用</div></div>' +
+      '<div class="stat"><div class="k">上次检查</div><div class="v">' + esc(lastText) + '</div><div class="s">' + esc(lastSub) + '</div></div>' +
+      '<div class="stat"><div class="k">自动巡检</div><div class="v">' + esc(times.length ? times.join(' · ') : '未设置') + '</div><div class="s">' + esc(nextText || '由本机计划任务触发') + '</div></div>';
+  }
+
+  /* ---------------- 渲染：按钮 / 表单状态 ---------------- */
+  function renderModeBits() {
+    var live = S.mode === 'live';
+    var runBtn = $('#runBtn');
+    runBtn.classList.toggle('hidden', !live);
+    var isRun = S.running;
+    runBtn.classList.toggle('running', isRun);
+    runBtn.disabled = isRun;
+    runBtn.querySelector('span').textContent = isRun ? '检查中…' : '立即检查';
+    $('#runNote').textContent = isRun
+      ? '正在用本机 Edge 打开京东移动页抓价（每件约 10–20 秒），请稍等…'
+      : (live && S.data && S.data.lastRunText ? '' : '');
+
+    var inputs = $$('#addForm input, #addForm textarea, #addBtn');
+    inputs.forEach(function (el) { el.disabled = !live; });
+    var addCard = document.querySelector('section.card.add');
+    if (addCard) addCard.classList.toggle('hidden', !live);
+    if (!live && S.mode === 'static') {
+      setHint('当前是只读快照（静态托管模式）。要添加 / 修改商品，请在本机运行 npm run site 后打开 http://localhost:8790。', false);
+    }
+  }
+
+  function setHint(text, isErr) {
+    var el = $('#addHint');
+    el.textContent = text;
+    el.className = 'hint' + (isErr ? ' err' : '');
+  }
+
+  /* ---------------- 渲染：列表 ---------------- */
+  function sparkSvg(pts) {
+    var W = 320, H = 76, PX = 5, PY = 13;
+    var n = pts.length;
+    var vs = pts.map(function (p) { return p.v; });
+    var min = Math.min.apply(null, vs), max = Math.max.apply(null, vs);
+    if (min === max) { var pad = Math.max(1, min * 0.012); min -= pad; max += pad; }
+    var X = function (i) { return n === 1 ? W / 2 : PX + (i * (W - 2 * PX)) / (n - 1); };
+    var Y = function (v) { return PY + ((max - v) * (H - 2 * PY)) / (max - min); };
+    var coords = pts.map(function (p, i) { return [X(i).toFixed(1), Y(p.v).toFixed(1)]; });
+    var line = coords.map(function (c, i) { return (i ? 'L' : 'M') + c[0] + ' ' + c[1]; }).join(' ');
+    var area = n > 1 ? line + ' L ' + coords[n - 1][0] + ' ' + H + ' L ' + coords[0][0] + ' ' + H + ' Z' : '';
+    var gid = 'g' + Math.random().toString(36).slice(2, 8);
+    var y0 = Y(vs[0]).toFixed(1);
+    return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e1251b" stop-opacity=".16"/><stop offset="1" stop-color="#e1251b" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="' + W + '" y1="' + (H / 2) + '" y2="' + (H / 2) + '" stroke="rgba(20,26,36,.06)" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>' +
+      (n > 1
+        ? '<path d="' + area + '" fill="url(#' + gid + ')"/><path d="' + line + '" fill="none" stroke="#e1251b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        : '<path d="M ' + (W / 2 - 5) + ' ' + y0 + ' L ' + (W / 2 + 5) + ' ' + y0 + '" fill="none" stroke="#e1251b" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>') +
+      '</svg>';
+  }
+
+  function histRows(hist) {
+    var out = [];
+    var start = Math.max(0, hist.length - 8);
+    for (var i = hist.length - 1; i >= start; i--) {
+      var h = hist[i];
+      var p = i > 0 ? hist[i - 1] : null;
+      var d = p ? h.finalPrice - p.finalPrice : null;
+      var cls = d == null ? 'flat' : d < 0 ? 'down' : d > 0 ? 'up' : 'flat';
+      var txt = d == null ? '首次' : d === 0 ? '—' : (d < 0 ? '▼ ' : '▲ ') + fmtMoney(Math.abs(d));
+      out.push('<li><span class="d">' + esc(fmtTime(h.at)) + '</span><span class="p">¥' + esc(fmtMoney(h.finalPrice)) + '</span><span class="c ' + cls + '">' + txt + '</span></li>');
+    }
+    return out.join('');
+  }
+
+  function cardHtml(it) {
+    var live = S.mode === 'live';
+    var hasPrice = it.finalPrice != null;
+    var mp = hasPrice ? moneyParts(it.finalPrice) : null;
+
+    var deltaHtml = '';
+    if (hasPrice && it.delta != null) {
+      if (it.delta < 0) deltaHtml = '<span class="delta down">▼ ¥' + esc(fmtMoney(Math.abs(it.delta))) + '（' + esc(Math.abs(it.deltaPct).toFixed(1)) + '%）</span>';
+      else if (it.delta > 0) deltaHtml = '<span class="delta up">▲ ¥' + esc(fmtMoney(it.delta)) + '（+' + esc(it.deltaPct.toFixed(1)) + '%）</span>';
+      else deltaHtml = '<span class="delta flat">持平</span>';
+    } else if (hasPrice && it.hist.length === 1) {
+      deltaHtml = '<span class="delta flat">首次快照</span>';
+    }
+
+    var chips = [];
+    if (it.low30 != null) chips.push('<span class="chip">近30天最低 ¥' + esc(fmtMoney(it.low30)) + '</span>');
+    if (it.target != null) {
+      if (it.atTarget) chips.push('<span class="chip good">已到目标价 ≤ ¥' + esc(fmtMoney(it.target)) + '</span>');
+      else chips.push('<span class="chip ghost">目标价 ¥' + esc(fmtMoney(it.target)) + '</span>');
+    }
+    if (it.isNewLow) chips.push('<span class="chip good">跌破 30 天最低</span>');
+    if (!it.enabled) chips.push('<span class="chip warn">已暂停</span>');
+    if (!chips.length) chips.push('<span class="chip ghost">跌幅 ≥ ' + esc(it.dropPercent) + '% 时提醒</span>');
+
+    // 图表用近 30 天数据；不足 2 个点就退回全部历史
+    var chartPts = (it.recent.length >= 2 ? it.recent : it.hist).map(function (h) { return { at: h.at, v: h.finalPrice }; });
+    var chartHtml = '';
+    if (chartPts.length) {
+      var first = chartPts[0], lastP = chartPts[chartPts.length - 1];
+      var mid = it.recent.length >= 2
+        ? ('30天区间 ¥' + fmtMoney(it.low30) + ' – ¥' + fmtMoney(it.high30))
+        : ('累计 ' + it.hist.length + ' 次快照');
+      chartHtml =
+        '<div class="chart">' + sparkSvg(chartPts) +
+          '<div class="axis"><span>' + esc(fmtDay(first.at)) + '</span><span class="mid">' + esc(mid) + '</span><span>' + esc(fmtDay(lastP.at)) + '</span></div>' +
+        '</div>';
+    }
+
+    var histHtml = it.hist.length
+      ? '<details class="hist"><summary><span>价格记录</span><span>' + it.hist.length + ' 条</span></summary><ul class="hist-list">' + histRows(it.hist) + '</ul>' +
+        (it.hist.length > 8 ? '<div class="more">仅展示最近 8 条，共 ' + it.hist.length + ' 条</div>' : '') + '</details>'
+      : '';
+
+    var priceHtml = hasPrice
+      ? '<div class="price"><span class="cur">¥</span><b>' + esc(mp.int) + '</b><span class="dec">' + esc(mp.dec) + '</span></div>' + deltaHtml
+      : '<div class="price none"><b>尚未检查</b></div><span class="delta flat">待首次抓价</span>';
+
+    var metaHtml = '<div class="pmeta"><b>' + (hasPrice ? '京东页面价' : '暂无数据') + '</b>' + (it.last ? esc(fmtTime(it.last.at)) : '—') + '</div>';
+
+    var acts = live
+      ? '<div class="acts"><button type="button" data-act="edit" data-sku="' + esc(it.skuId) + '">编辑</button><button type="button" class="del" data-act="del" data-sku="' + esc(it.skuId) + '">删除</button></div>'
+      : '';
+
+    return '<article class="card item' + (it.enabled ? '' : ' off') + '" data-sku="' + esc(it.skuId) + '">' +
+      '<div class="item-head"><div class="item-title"><span class="dot-state ' + (!it.enabled ? 'off' : (it.atTarget || it.isNewLow) ? 'ok' : '') + '"></span><h3>' + esc(it.name) + '</h3></div>' + acts + '</div>' +
+      '<div class="price-row">' + priceHtml + metaHtml + '</div>' +
+      '<div class="chips">' + chips.join('') + '</div>' +
+      chartHtml +
+      histHtml +
+      '<div class="item-foot"><a href="' + esc(it.url) + '" target="_blank" rel="noopener">去京东看看 ↗</a><span class="sku">skuId ' + esc(it.skuId) + '</span></div>' +
+    '</article>';
+  }
+
+  function renderList(items) {
+    var box = $('#list');
+    $('#count').textContent = String(items.length);
+    if (!items.length) {
+      box.innerHTML = '<div class="empty"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12.9 21a1.9 1.9 0 0 1-2.7 0L3 13.9V4h9.9l7.7 7.7a1.2 1.2 0 0 1 0 1.7Z"/><circle cx="7.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/></svg></div><h3>还没有关注的商品</h3><p>在上面粘贴京东商品链接 / 分享文案 / skuId，添加后会每天自动查价。<br>价格下跌、到目标价或跌破 30 天最低时，会推送到钉钉。</p></div>';
+      return;
+    }
+    // 已到目标价 / 新低 / 跌幅大的排前面
+    var sorted = items.slice().sort(function (a, b) {
+      var sa = (a.atTarget || a.isNewLow) ? 0 : 1, sb = (b.atTarget || b.isNewLow) ? 0 : 1;
+      return sa - sb;
+    });
+    box.innerHTML = sorted.map(cardHtml).join('');
+  }
+
+  function render() {
+    renderHeader();
+    if (!S.data) {
+      $('#stats').innerHTML = '';
+      $('#count').textContent = '0';
+      $('#runBtn').classList.add('hidden');
+      $('#list').innerHTML = '<div class="empty"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div><h3>读取不到数据</h3><p>如果是在本机预览：在项目目录运行 <b>npm run site</b>，然后打开 <b>http://localhost:8790</b>。<br>如果已托管为静态站：确认同目录下有 data.json。</p></div>';
+      setHint('未连接本地服务：添加 / 修改不可用。', false);
+      var noDataCard = document.querySelector('section.card.add');
+      if (noDataCard) noDataCard.classList.add('hidden');
+      return;
+    }
+    var items = viewItems();
+    renderStats(items);
+    renderModeBits();
+    renderList(items);
+  }
+
+  /* ---------------- API 调用 ---------------- */
+  async function api(path, body) {
+    var res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    var json = null;
+    try { json = await res.json(); } catch (e) {}
+    if (!res.ok || !json || json.ok === false) {
+      throw new Error((json && json.error) || ('请求失败 HTTP ' + res.status));
+    }
+    return json;
+  }
+
+  /* ---------------- 添加 ---------------- */
+  var addBtn = $('#addBtn');
+  $('#addForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (S.mode !== 'live' || addBtn.disabled) return;
+    var input = $('#inputLink').value.trim();
+    if (!input) {
+      setHint('先粘贴京东商品链接、分享文案或 skuId。', true);
+      $('#inputLink').focus();
+      return;
+    }
+    var cp = $('#dropPercent').value.trim();
+    var payload = {
+      input: input,
+      dropPercent: cp === '' ? 0 : Number(cp),
+      lowest30d: $('#lowest30d').checked
+    };
+    var tp = $('#targetPrice').value.trim();
+    payload.targetPrice = tp === '' ? null : Number(tp);
+
+    var old = addBtn.innerHTML;
+    addBtn.disabled = true;
+    addBtn.innerHTML = '<span class="spin"></span>解析中…';
+    try {
+      var r = await api('/api/items', payload);
+      $('#addForm').reset();
+      $('#dropPercent').value = '3';
+      $('#lowest30d').checked = true;
+      toast('已添加：' + (r.item.name || r.item.skuId));
+      setHint('已加入关注。点上方「立即检查」可以马上抓一次当前价作为基线；不点就等下次自动巡检（09:00 / 21:00）。', false);
+      await load();
+    } catch (err) {
+      setHint(err.message, true);
+      toast(err.message, 'err');
+    } finally {
+      addBtn.disabled = false;
+      addBtn.innerHTML = old;
+    }
+  });
+
+  /* ---------------- 立即检查 ---------------- */
+  $('#runBtn').addEventListener('click', async function () {
+    if (S.mode !== 'live' || S.running) return;
+    S.running = true;
+    renderModeBits();
+    var note = $('#runNote');
+    note.textContent = '正在用本机 Edge 打开京东移动页抓价（每件约 10–20 秒），请稍等…';
+    try {
+      var r = await api('/api/run', {});
+      var lines = (r.output || '').trim().split(/\r?\n/).filter(Boolean);
+      var tail = lines.length ? lines[lines.length - 1] : '检查完成';
+      toast(tail);
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      S.running = false;
+      await load();
+    }
+  });
+
+  /* ---------------- 列表点击（编辑 / 删除） ---------------- */
+  $('#list').addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button[data-act]');
+    if (!btn || S.mode !== 'live') return;
+    var sku = btn.getAttribute('data-sku');
+    var it = viewItems().filter(function (x) { return x.skuId === sku; })[0];
+    if (!it) return;
+    if (btn.getAttribute('data-act') === 'edit') openEdit(it);
+    else openDelete(it);
+  });
+
+  /* ---------------- 弹窗 ---------------- */
+  function closeModal() {
+    $('#mask').classList.add('hidden');
+    $('#modal').innerHTML = '';
+  }
+  $('#mask').addEventListener('click', function (e) { if (e.target === $('#mask')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  function openEdit(it) {
+    $('#modal').innerHTML =
+      '<h3>编辑规则</h3>' +
+      '<p class="m-sub">' + esc(it.name) + ' · skuId ' + esc(it.skuId) + '</p>' +
+      '<div class="m-body">' +
+        '<label class="field"><span>显示名称</span><div class="inp"><input id="mName" type="text" maxlength="60" value="' + esc(it.name) + '"></div></label>' +
+        '<div class="field-row">' +
+          '<label class="field"><span>目标价（留空 = 不设）</span><div class="inp"><i>¥</i><input id="mTarget" type="number" inputmode="decimal" min="0" step="0.01" value="' + (it.target != null ? esc(String(it.target)) : '') + '" placeholder="不设"></div></label>' +
+          '<label class="field"><span>跌幅阈值（0 = 关闭）</span><div class="inp"><input id="mDrop" type="number" inputmode="numeric" min="0" max="100" step="1" value="' + esc(String(it.dropPercent)) + '"><i>%</i></div></label>' +
+        '</div>' +
+        '<div class="m-switch"><span>跌破近 30 天最低时提醒</span><label class="switch"><input id="mLow" type="checkbox"' + (it.lowest30d ? ' checked' : '') + '><span class="track"></span></label></div>' +
+        '<div class="m-switch" style="border-top:0;margin-top:0;padding-top:0"><span>启用关注（暂停后不再检查 / 提醒）</span><label class="switch"><input id="mOn" type="checkbox"' + (it.enabled ? ' checked' : '') + '><span class="track"></span></label></div>' +
+      '</div>' +
+      '<div class="m-foot"><button class="btn ghost" type="button" id="mCancel">取消</button><button class="btn primary" type="button" id="mSave">保存</button></div>';
+
+    $('#mask').classList.remove('hidden');
+    $('#mCancel').onclick = closeModal;
+    $('#mSave').onclick = async function () {
+      var name = $('#mName').value.trim();
+      var tp = $('#mTarget').value.trim();
+      var dr = $('#mDrop').value.trim();
+      var body = {
+        skuId: it.skuId,
+        name: name || it.name,
+        targetPrice: tp === '' ? null : Number(tp),
+        dropPercent: dr === '' ? 0 : Number(dr),
+        lowest30d: $('#mLow').checked,
+        enabled: $('#mOn').checked
+      };
+      var b = this;
+      b.disabled = true; b.textContent = '保存中…';
+      try {
+        await api('/api/items/update', body);
+        closeModal();
+        toast('规则已保存');
+        await load();
+      } catch (err) {
+        toast(err.message, 'err');
+        b.disabled = false; b.textContent = '保存';
+      }
+    };
+  }
+
+  function openDelete(it) {
+    $('#modal').innerHTML =
+      '<h3>移除这件商品？</h3>' +
+      '<p class="m-sub">「' + esc(it.name) + '」会从关注列表移除，' + (it.hist.length ? '它的 ' + it.hist.length + ' 条价格记录也会一起清掉。' : '目前还没有价格记录。') + '</p>' +
+      '<div class="m-foot"><button class="btn ghost" type="button" id="mCancel">取消</button><button class="btn danger" type="button" id="mDel">确认移除</button></div>';
+    $('#mask').classList.remove('hidden');
+    $('#mCancel').onclick = closeModal;
+    $('#mDel').onclick = async function () {
+      var b = this;
+      b.disabled = true; b.textContent = '移除中…';
+      try {
+        await api('/api/items/delete', { skuId: it.skuId });
+        closeModal();
+        toast('已移除');
+        await load();
+      } catch (err) {
+        toast(err.message, 'err');
+        b.disabled = false; b.textContent = '确认移除';
+      }
+    };
+  }
+
+  /* ---------------- 启动 ---------------- */
+  load();
+  // 页面切回前台时静默刷新（后台计划任务跑完，回到页面能看到新价格）
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !S.running) load(true); });
+  setInterval(function () { if (!document.hidden && !S.running) load(true); }, 60000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-12-18T11:29:04.281Z",
+  "schedule": {
+    "times": [
+      "09:00",
+      "21:00"
+    ]
+  },
+  "watchlist": [
+    {
+      "name": "雷克沙 512GB TF存储卡（行车记录仪/监控）",
+      "skuId": "100315689404",
+      "url": "https://item.jd.com/100315689404.html",
+      "rules": {
+        "targetPrice": null,
+        "dropPercent": 3,
+        "lowest30d": true
+      },
+      "enabled": true
+    }
+  ],
+  "state": {
+    "updatedAt": "2026-12-18T07:27:46.783Z",
+    "items": {
+      "100315689404": {
+        "history": [
+          {
+            "at": "2026-12-18T07:20:34.851Z",
+            "price": 599,
+            "finalPrice": 599
+          },
+          {
+            "at": "2026-12-18T07:24:54.101Z",
+            "price": 599,
+            "finalPrice": 599
+          },
+          {
+            "at": "2026-12-18T07:27:46.783Z",
+            "price": 599,
+            "finalPrice": 599
+          }
+        ],
+        "name": "雷克沙（Lexar）512GB TF（MicroSD）存储卡 C10 U3 行车记录仪内存卡 监控高耐卡 7x24小时全天录制 兼容多车型"
+      }
+    }
+  }
+}
