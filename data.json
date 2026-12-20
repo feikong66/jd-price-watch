@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T13:00:07.624Z",
+  "generatedAt": "2026-12-20T01:00:08.721Z",
   "schedule": {
     "times": [
       "09:00",
@@ -20,7 +20,7 @@
     }
   ],
   "state": {
-    "updatedAt": "2026-12-19T13:00:07.621Z",
+    "updatedAt": "2026-12-20T01:00:08.719Z",
     "items": {
       "100315689404": {
         "history": [
@@ -58,9 +58,22 @@
             "at": "2026-12-19T13:00:07.620Z",
             "price": 599,
             "finalPrice": 599
+          },
+          {
+            "at": "2026-12-20T01:00:08.717Z",
+            "price": 5,
+            "finalPrice": 5
           }
         ],
-        "name": "雷克沙（Lexar）512GB TF（MicroSD）存储卡 C10 U3 行车记录仪内存卡 监控高耐卡 7x24小时全天录制 兼容多车型"
+        "name": "雷克沙（Lexar）512GB TF（MicroSD）存储卡 C10 U3 行车...",
+        "lastNotify": {
+          "at": "2026-12-20T01:00:08.717Z",
+          "finalPrice": 5,
+          "types": [
+            "drop",
+            "low30"
+          ]
+        }
       }
     }
   }
